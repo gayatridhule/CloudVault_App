@@ -1,0 +1,5 @@
+{
+  "name": "CloudVault",
+  "description": "Secure, lightweight cloud storage for your photos and files with real-time sync and cross-device access.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "FileRecord": {
+      "title": "File Record",
+      "description": "Metadata and content for a stored file.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the file." },
+        "type": { "type": "string", "description": "MIME type of the file." },
+        "size": { "type": "number", "description": "Size in bytes." },
+        "content": { "type": "string", "description": "Base64 encoded content or URL." },
+        "ownerId": { "type": "string", "description": "UID of the owner." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp." },
+        "isPublic": { "type": "boolean", "description": "Whether the file is publicly accessible." },
+        "isHidden": { "type": "boolean", "description": "Whether the file is in the hidden vault." }
+      },
+      "required": ["name", "type", "size", "content", "ownerId", "createdAt"]
+    },
+    "UserConfig": {
+      "title": "User Config",
+      "description": "User-specific application settings.",
+      "type": "object",
+      "properties": {
+        "vaultPasscode": { "type": "string", "description": "Passcode for the hidden vault." },
+        "uid": { "type": "string", "description": "UID of the user." }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "files": {
+      "schema": "FileRecord",
+      "description": "Collection of user files."
+    },
+    "userConfigs": {
+      "schema": "UserConfig",
+      "description": "User configuration settings."
+    }
+  }
+}

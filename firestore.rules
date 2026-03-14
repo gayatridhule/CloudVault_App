@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: files
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1-255 chars)
+    //   - type: string (required)
+    //   - size: number (required, positive)
+    //   - content: string (required, max 1MB)
+    //   - ownerId: string (required, matches auth.uid)
+    //   - createdAt: timestamp (required)
+    //   - isPublic: bool (optional)
+    //   - isHidden: bool (optional)
+    //
+    // Collection: userConfigs
+    // Document ID: user.uid
+    // Fields:
+    //   - uid: string (required, matches auth.uid)
+    //   - vaultPasscode: string (optional, 4-20 chars)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidFile(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 255 &&
+             data.type is string &&
+             data.size is number && data.size > 0 &&
+             data.content is string && data.content.size() <= 1048576 && // 1MB limit for Firestore doc
+             data.ownerId == request.auth.uid &&
+             data.createdAt is timestamp &&
+             (!('isHidden' in data) || data.isHidden is bool) &&
+             (!('isPublic' in data) || data.isPublic is bool);
+    }
+
+    function isValidUserConfig(data) {
+      return data.uid == request.auth.uid &&
+             (!('vaultPasscode' in data) || (data.vaultPasscode is string && data.vaultPasscode.size() >= 4 && data.vaultPasscode.size() <= 20));
+    }
+
+    match /files/{fileId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.ownerId || resource.data.isPublic == true);
+      allow create: if isAuthenticated() && isValidFile(request.resource.data);
+      allow update: if isAuthenticated() && isOwner(resource.data.ownerId) && isValidFile(request.resource.data);
+      allow delete: if isAuthenticated() && isOwner(resource.data.ownerId);
+    }
+
+    match /userConfigs/{uid} {
+      allow read: if isAuthenticated() && (request.auth.uid == uid || resource.data.uid == request.auth.uid);
+      allow create, update: if isOwner(uid) && isValidUserConfig(request.resource.data);
+    }
+    
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
